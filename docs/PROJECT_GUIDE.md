@@ -58,6 +58,7 @@ TestSherlock does that for you:
 | 7 | **Unit tests**, **CI workflow**, **README**, this guide | `unit-tests/*`, `.github/workflows/testsherlock.yml`, `README.md` |
 | 8 | **Free AI provider (Groq)** next to Claude; pick one with `TESTSHERLOCK_PROVIDER` | `src/ai/groq.ts`, `src/ai/claude.ts`, `src/ai/providers.ts`, `src/ai/model-caller.ts` |
 | 9 | **Second free AI provider (Gemini)**, for when Groq sign-up doesn't work; the provider is picked from whichever key is in `.env` | `src/ai/gemini.ts`, `src/config.ts`, `unit-tests/gemini.test.ts` |
+| 10 | **Live sample report on GitHub Pages**: `npm run publish-report` saves the last report as one page with the screenshots inside | `src/cli.ts` (publish), `src/report/html-report.ts`, `docs/sample-report/`, `docs/index.html` |
 
 Extra things done while building:
 * Installed `typescript` (dev) so `npm run typecheck` can check all the code.
@@ -141,7 +142,9 @@ testSherlock/
 ├── .env.example                  Template for your .env (API key)
 ├── .github/workflows/testsherlock.yml   GitHub Actions CI
 ├── README.md                     Project front page on GitHub
-└── docs/PROJECT_GUIDE.md         This file
+├── docs/PROJECT_GUIDE.md         This file
+├── docs/sample-report/index.html The published sample report (GitHub Pages)
+└── docs/index.html               Pages start page → forwards to sample-report/
 ```
 
 ---
@@ -220,6 +223,7 @@ Open VS Code → **Terminal → New Terminal** (you're in `C:\playwright javascr
 | `npm test` | 20 tests run, **20 passed**. Last line: "TestSherlock: collected evidence for 0 failed/flaky test(s)". |
 | `npm run demo` | Tests run with fake bugs. You'll see ~14 failed and 2 flaky (expected!). Then the triage table, the **NO-GO** verdict and the accuracy line. |
 | `npm run report` | Opens `report.html` in your browser. |
+| `npm run publish-report` | Copies the last report to `docs/sample-report/index.html` (screenshots inside the page) so it can go online. |
 | `npm run eval` | Table of expected vs final vs rules-only answers, with ✔/✘. |
 | `npm run triage` | Re-analyses the last run without re-running tests. |
 | `npm run app` | Starts DemoMart. Open http://localhost:3210, log in with `qa.tester` / `Secret123!`. Press Ctrl+C to stop. |
@@ -282,6 +286,21 @@ Good to know:
 
 To use the AI in GitHub Actions: repo → **Settings → Secrets and variables → Actions → New repository secret**,
 name `GROQ_API_KEY` (or `GEMINI_API_KEY` / `ANTHROPIC_API_KEY`), paste the key. Then **Actions → TestSherlock CI → Run workflow**.
+
+---
+
+### Put the report online (GitHub Pages, free)
+
+TestSherlock itself isn't "deployed": it's a tool, like Playwright, and runs wherever the tests run (your laptop and
+GitHub Actions). What goes online is a **sample report**, so anyone can see the result with one click.
+
+1. `npm run demo` (with an AI key), then `npm run publish-report`. This writes `docs/sample-report/index.html`.
+   Only demo data is in it; the command's output says the size and which AI was used.
+2. `git add docs` → `git commit -m "Update sample report"` → `git push`.
+3. **One time only:** GitHub repo → **Settings → Pages** → *Build and deployment* → Source: **Deploy from a branch** →
+   Branch: **main**, folder: **/docs** → **Save**.
+4. After 1–2 minutes the report is at **https://chatapmayuri183-oss.github.io/testSherlock/**
+   (`docs/index.html` forwards visitors to `sample-report/`). Every later push updates it.
 
 ---
 

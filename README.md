@@ -6,6 +6,8 @@
 
 When a test run goes red, someone has to open every failure and work out whether the cause is the **app**, the **test script**, the **test data**, the **environment**, or just a **flaky** test. TestSherlock does that first pass automatically. It captures evidence while the tests run, applies fixed rules, asks an AI model (**free Groq or Gemini**, or Claude) only for the judgement calls, **rejects any AI conclusion that isn't backed by captured evidence**, and gives the whole run a **GO / NO-GO / INCONCLUSIVE** verdict.
 
+**▶ [Open the live sample report](https://chatapmayuri183-oss.github.io/testSherlock/)**: a real demo run triaged by Gemini (16/16 correct), nothing to install.
+
 ![TestSherlock report](docs/images/report-overview.png)
 
 ---
@@ -128,6 +130,7 @@ npm run report    # open testsherlock-output/report.html
 | `npm run triage` | Analyse the most recent run (`testsherlock-output/run.json`) |
 | `npm run eval` | Per-test accuracy table: expected vs final vs rules-only |
 | `npm run report` | Open the HTML report |
+| `npm run publish-report` | Save the last report as one self-contained page in `docs/sample-report/` (screenshots embedded) for GitHub Pages |
 | `npm run app` | Start DemoMart at http://localhost:3210 |
 | `npm run unit` | Unit tests for rules, guardrail, redaction, flaky detection and verdict |
 | `npm run typecheck` | TypeScript type-check |
@@ -175,6 +178,7 @@ testSherlock/
 │   └── types.ts               shared types
 ├── unit-tests/                node:test unit tests (fake model, no API key needed)
 ├── docs/PROJECT_GUIDE.md      step-by-step guide to how the project was built and how to run it
+├── docs/sample-report/        published sample report (GitHub Pages serves docs/)
 ├── .github/workflows/         CI: type-check, unit tests, healthy run, demo + triage
 └── playwright.config.ts
 ```

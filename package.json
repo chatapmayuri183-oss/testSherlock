@@ -2,6 +2,11 @@
   "name": "testsherlock",
   "version": "1.0.0",
   "description": "Evidence-based AI failure triage for Playwright UI and API tests",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/chatapmayuri183-oss/testSherlock.git"
+  },
+  "homepage": "https://chatapmayuri183-oss.github.io/testSherlock/",
   "scripts": {
     "app": "tsx demo-app/server.ts",
     "test": "playwright test",
@@ -9,6 +14,7 @@
     "triage": "tsx src/cli.ts triage",
     "eval": "tsx src/cli.ts eval",
     "report": "tsx src/cli.ts open",
+    "publish-report": "tsx src/cli.ts publish",
     "unit": "tsx --test --test-reporter=spec unit-tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "check": "npm run typecheck && npm run unit"

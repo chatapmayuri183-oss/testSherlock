@@ -4,8 +4,12 @@
 // (no internet, no libraries) that shows:
 //   verdict banner → numbers → accuracy (demo runs) → one card per failure
 //   (with its evidence) → flaky table → all tests
+//
+// `npm run publish-report` calls it with embedImages: true, so the screenshots
+// are put INSIDE the page and one single file can go on GitHub Pages.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import fs from 'node:fs';
 import path from 'node:path';
 import type { Category, EvidenceBundle, FinalVerdict, TestOutcome, TriageReport } from '../types';
 
@@ -23,8 +27,22 @@ const LABEL: Record<Category, string> = {
 const ORDER: Category[] = ['REAL_DEFECT', 'ENVIRONMENT_ISSUE', 'TEST_DATA_ISSUE', 'AUTOMATION_ISSUE', 'FLAKY', 'UNKNOWN'];
 const SEVERITY_RANK = { Critical: 0, High: 1, Medium: 2, Low: 3, None: 4 } as const;
 
-export function renderHtmlReport(report: TriageReport, outputDir: string, rootDir: string): string {
-  const artifactHref = (p: string) => path.relative(outputDir, path.join(rootDir, p)).split(path.sep).join('/');
+export interface ReportOptions {
+  embedImages?: boolean; // screenshots as data: URLs instead of links to test-results/
+  bannerHtml?: string; // extra note at the top (used for the published sample report)
+}
+
+const IMAGE_TYPES: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg' };
+
+export function renderHtmlReport(report: TriageReport, outputDir: string, rootDir: string, options: ReportOptions = {}): string {
+  const linkTo = (p: string) => path.relative(outputDir, path.join(rootDir, p)).split(path.sep).join('/');
+  // Embedded mode: read the screenshot and put it inside the page (falls back to a link if the file is gone).
+  const embed = (p: string) => {
+    const file = path.join(rootDir, p);
+    const type = IMAGE_TYPES[path.extname(file).toLowerCase()];
+    return type && fs.existsSync(file) ? `data:${type};base64,${fs.readFileSync(file).toString('base64')}` : linkTo(p);
+  };
+  const artifactHref = options.embedImages ? embed : linkTo;
   const bundleFor = (v: FinalVerdict) => report.bundles.find((b) => b.testKey === v.testKey);
   const verdicts = [...report.verdicts].sort(
     (a, b) => ORDER.indexOf(a.classification) - ORDER.indexOf(b.classification) || SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity],
@@ -52,6 +70,7 @@ export function renderHtmlReport(report: TriageReport, outputDir: string, rootDi
     <div><dt>Analysis</dt><dd>${report.ai.enabled ? `Rules + AI (${esc(report.ai.provider)} · ${esc(report.ai.model)})` : 'Rules only'}</dd></div>
   </dl>
 </header>
+${options.bannerHtml ? `<p class="note">${options.bannerHtml}</p>` : ''}
 ${report.ai.note ? `<p class="note">ℹ️ ${esc(report.ai.note)}</p>` : ''}
 
 <section class="verdict ${release.decision === 'GO' ? 'go' : release.decision === 'NO-GO' ? 'nogo' : 'inconclusive'}">
@@ -158,13 +177,19 @@ function failureCard(v: FinalVerdict, bundle: EvidenceBundle | undefined, href: 
   ${
     bundle?.artifacts.screenshot || bundle?.artifacts.trace
       ? `<div class="artifacts">
-    ${bundle.artifacts.screenshot ? `<a href="${esc(href(bundle.artifacts.screenshot))}" target="_blank"><img src="${esc(href(bundle.artifacts.screenshot))}" alt="Screenshot at failure" loading="lazy" /></a>` : ''}
+    ${bundle.artifacts.screenshot ? screenshotHtml(href(bundle.artifacts.screenshot)) : ''}
     ${bundle.artifacts.trace ? `<p class="muted">Trace: <code>npx playwright show-trace "${esc(bundle.artifacts.trace)}"</code></p>` : ''}
   </div>`
       : ''
   }
   <p class="muted small">${esc(bundle?.file ?? '')}:${bundle?.line ?? ''}</p>
 </article>`;
+}
+
+// Browsers block opening data: URLs in a new tab, so embedded images aren't wrapped in a link.
+function screenshotHtml(src: string) {
+  const img = `<img src="${esc(src)}" alt="Screenshot at failure" loading="lazy" />`;
+  return src.startsWith('data:') ? img : `<a href="${esc(src)}" target="_blank">${img}</a>`;
 }
 
 function flakySection(report: TriageReport) {

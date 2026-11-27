@@ -6,6 +6,8 @@
 //   npm run triage   → analyse the last run (testsherlock-output/run.json)
 //   npm run eval     → show how accurate the last triage was (demo runs only)
 //   npm run report   → open the HTML report in your browser
+//   npm run publish-report → copy the last report into docs/sample-report/
+//                            (one file, screenshots inside) for GitHub Pages
 //
 // Flow of `triage`:
 //   run.json → rules + AI (Groq, Gemini or Claude) + guardrail (src/ai/analyzer.ts)
@@ -53,6 +55,8 @@ async function main() {
       return printEval();
     case 'open':
       return openReport();
+    case 'publish':
+      return publishReport(args);
     default:
       return printHelp();
   }
@@ -211,6 +215,39 @@ function openReport() {
   console.log(`Opened ${file}`);
 }
 
+// ── npm run publish-report ──────────────────────────────────────────────────
+// Writes the last triage as ONE self-contained page (screenshots embedded) to
+// docs/sample-report/index.html. GitHub Pages serves the docs/ folder, so after
+// a push the report is online. Only demo data is in it (fake app, secrets redacted).
+function publishReport(args: string[]) {
+  if (!fs.existsSync(OUT('triage-report.json'))) {
+    console.error(red('No triage yet. Run `npm run demo` first.'));
+    process.exit(1);
+  }
+  const report: TriageReport = JSON.parse(fs.readFileSync(OUT('triage-report.json'), 'utf8'));
+  const targetDir = path.resolve(config.root, args[0] ?? 'docs/sample-report');
+  const repoUrl = readRepoUrl();
+  const when = new Date(report.generatedAt).toISOString().slice(0, 10);
+  const banner =
+    `📌 Sample report from a TestSherlock demo run on ${when}: the DemoMart demo app with faults injected on purpose (all data is fake). ` +
+    `Screenshots are included; Playwright traces are not.` +
+    (repoUrl ? ` Source code: <a href="${repoUrl}">${repoUrl.replace('https://', '')}</a>` : '');
+
+  fs.mkdirSync(targetDir, { recursive: true });
+  const html = renderHtmlReport(report, targetDir, config.root, { embedImages: true, bannerHtml: banner });
+  const file = path.join(targetDir, 'index.html');
+  fs.writeFileSync(file, html);
+  console.log(green(`\n✔ Wrote ${path.relative(config.root, file)} (${Math.round(html.length / 1024)} KB, ${report.ai.enabled ? `AI: ${report.ai.provider}` : 'rules only'})`));
+  console.log(dim('  Commit and push it; GitHub Pages (Settings → Pages → main /docs) serves it.\n'));
+}
+
+// The GitHub link from package.json ("repository"), without ".git".
+function readRepoUrl(): string {
+  const pkg = JSON.parse(fs.readFileSync(path.join(config.root, 'package.json'), 'utf8'));
+  const url: string = typeof pkg.repository === 'string' ? pkg.repository : (pkg.repository?.url ?? '');
+  return url.replace(/^git\+/, '').replace(/\.git$/, '');
+}
+
 function printHelp() {
   console.log(`
 TestSherlock: evidence-based AI failure triage for Playwright
@@ -220,7 +257,8 @@ TestSherlock: evidence-based AI failure triage for Playwright
   npm run triage    Analyse the most recent run (testsherlock-output/run.json)
   npm run eval      Show accuracy of the last triage vs. the injected faults
   npm run report    Open testsherlock-output/report.html
-  npm run app       Start the DemoMart demo app at http://localhost:3210
+  npm run publish-report   Save the last report as docs/sample-report/index.html (for GitHub Pages)
+  npm run app      Start the DemoMart demo app at http://localhost:3210
 
 Flags:  --strict   (triage/demo) exit with code 1 when the verdict is NO-GO
 `);
