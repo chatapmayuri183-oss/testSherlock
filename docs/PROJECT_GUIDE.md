@@ -14,7 +14,7 @@ TestSherlock does that for you:
 1. While tests run, it **records evidence**: API calls, network requests, console errors, page crashes, and what was on the screen.
 2. After the run, it **numbers the evidence** (E1, E2, E3…).
 3. **Rules** check the obvious things (for example "passed on retry" = flaky).
-4. **An AI model** (free **Groq** by default, or **Claude**) reads the evidence and decides the category. It **must cite evidence IDs**.
+4. **An AI model** (free **Groq** or **Gemini**, or paid **Claude**) reads the evidence and decides the category. It **must cite evidence IDs**.
 5. A **guardrail** rejects any AI answer that cites evidence that doesn't exist.
 6. It gives the whole run a **GO / NO-GO / INCONCLUSIVE** verdict and writes an **HTML report**.
 7. Because the demo app has **known fake bugs**, it can also **measure its own accuracy**.
@@ -57,6 +57,7 @@ TestSherlock does that for you:
 | 6 | **Flaky detection**, **run verdict**, **accuracy eval**, **HTML report**, **CLI** | `src/flaky/*`, `src/verdict/*`, `src/eval/*`, `src/report/*`, `src/cli.ts` |
 | 7 | **Unit tests**, **CI workflow**, **README**, this guide | `unit-tests/*`, `.github/workflows/testsherlock.yml`, `README.md` |
 | 8 | **Free AI provider (Groq)** next to Claude; pick one with `TESTSHERLOCK_PROVIDER` | `src/ai/groq.ts`, `src/ai/claude.ts`, `src/ai/providers.ts`, `src/ai/model-caller.ts` |
+| 9 | **Second free AI provider (Gemini)**, for when Groq sign-up doesn't work; the provider is picked from whichever key is in `.env` | `src/ai/gemini.ts`, `src/config.ts`, `unit-tests/gemini.test.ts` |
 
 Extra things done while building:
 * Installed `typescript` (dev) so `npm run typecheck` can check all the code.
@@ -77,9 +78,9 @@ Extra things done while building:
 | `express` | runtime | The DemoMart web server |
 | `@anthropic-ai/sdk` | runtime | Talks to Claude (paid option) |
 | `zod` | runtime | Defines the JSON shape the AI must answer with, and checks it |
-
-Groq (the free AI option) needs **no library**: `src/ai/groq.ts` calls its REST API with Node's built-in `fetch`.
 | `dotenv` | runtime | Loads your API key from `.env` |
+
+The free AI options need **no library**: `src/ai/groq.ts` and `src/ai/gemini.ts` call their REST APIs with Node's built-in `fetch`.
 
 Browsers: Playwright's Chromium (installed by `npm init playwright`). Only Chromium is used for UI tests.
 
@@ -118,8 +119,9 @@ testSherlock/
 │   ├── ai/prompt.ts              What we tell the AI
 │   ├── ai/schema.ts              JSON shape the AI must reply with
 │   ├── ai/model-caller.ts        The common "plug" every AI provider fits into
-│   ├── ai/providers.ts           Picks Groq or Claude from .env
+│   ├── ai/providers.ts           Picks Groq, Gemini or Claude from .env
 │   ├── ai/groq.ts                FREE provider: Groq API (fetch, strict JSON schema, rate-limit pacing)
+│   ├── ai/gemini.ts              FREE provider: Gemini API (fetch, JSON schema, waits on 429 using retryDelay)
 │   ├── ai/claude.ts              Paid provider: Claude API (Anthropic SDK)
 │   ├── ai/analyzer.ts            One AI call per failed test, retries, falls back to rules
 │   ├── ai/guardrail.ts           Anti-hallucination checks
@@ -169,7 +171,7 @@ npm run demo
        for each failed test (src/ai/analyzer.ts → analyzeAll):
           src/rules/rules.ts     runRules()      → signals (hard / strong / weak)
           src/ai/prompt.ts       buildUserMessage()
-          AI (if a key is set)   src/ai/providers.ts → groq.ts (free) or claude.ts (paid)
+          AI (if a key is set)   src/ai/providers.ts → groq.ts / gemini.ts (free) or claude.ts (paid)
                                  structured JSON answer (src/ai/schema.ts)
           src/ai/guardrail.ts    applyGuardrail()  → final verdict
           (no key / AI error → rulesOnlyVerdict())
@@ -221,7 +223,7 @@ Open VS Code → **Terminal → New Terminal** (you're in `C:\playwright javascr
 | `npm run eval` | Table of expected vs final vs rules-only answers, with ✔/✘. |
 | `npm run triage` | Re-analyses the last run without re-running tests. |
 | `npm run app` | Starts DemoMart. Open http://localhost:3210, log in with `qa.tester` / `Secret123!`. Press Ctrl+C to stop. |
-| `npm run unit` | 35 unit tests for the logic (incl. a fake Groq server), all passing. |
+| `npm run unit` | 47 unit tests for the logic (incl. fake Groq and Gemini servers), all passing. |
 | `npm run typecheck` | No output = no type errors. |
 | `npx playwright test --ui` | Playwright's UI mode: click tests to run and watch them. |
 | `npx playwright show-report` | Playwright's own HTML report (screenshots, traces). |
@@ -233,7 +235,7 @@ Open VS Code → **Terminal → New Terminal** (you're in `C:\playwright javascr
 2. Left menu → **API Keys** → **Create API Key** → name it `testsherlock` → **Submit**.
 3. **Copy the key now** (starts with `gsk_`). It's shown only once.
 4. In the VS Code terminal (project folder): `cp .env.example .env`
-5. Open `.env`, paste the key after `GROQ_API_KEY=` (no quotes, no spaces). Keep `TESTSHERLOCK_PROVIDER=groq`. Save (Ctrl+S).
+5. Open `.env`, paste the key after `GROQ_API_KEY=` (no quotes, no spaces). Leave `TESTSHERLOCK_PROVIDER=` empty (or write `groq`). Save (Ctrl+S).
 6. `git status` → `.env` must **not** be listed (it's in `.gitignore`).
 7. Run `npm run demo`. The header says **"AI: on (groq · openai/gpt-oss-120b, effort low)"**.
    The free tier allows about 8K tokens per minute, so TestSherlock analyses one test at a time and sometimes prints
@@ -244,7 +246,33 @@ Free-tier limits (from Groq's docs, may change): about 30 requests/minute, 1,000
 200K tokens/day for `openai/gpt-oss-120b`. One demo triage uses roughly 16 requests and ~40–60K tokens, so you can do
 a few full runs per day. If the daily limit is reached, TestSherlock says so and finishes with the rule engine.
 
-### Turn on the AI: Option B, Claude (paid)
+If the Groq sign-in keeps sending you back to the home page (it happened while building this project, and the
+laptop, network and cookies were all fine), use Option B, Gemini.
+
+### Turn on the AI: Option B, Gemini (FREE tier)
+
+1. Open **aistudio.google.com** and sign in with your Google account (the same personal Gmail). Accept the terms if asked.
+   Google's terms say you must be 18+.
+2. Open **API Keys** (aistudio.google.com/api-keys) → **Create API key**. If it asks for a project, let it create a default one.
+3. **Copy the key.**
+4. In the VS Code terminal (project folder): `cp .env.example .env` (skip if `.env` already exists).
+5. Open `.env`, paste the key after `GEMINI_API_KEY=` (no quotes, no spaces). Leave `TESTSHERLOCK_PROVIDER=` empty
+   (or write `gemini`). Save (Ctrl+S).
+6. `git status` → `.env` must **not** be listed.
+7. Run `npm run demo`. The header says **"AI: on (gemini · gemini-3.5-flash-lite, effort low)"**.
+   TestSherlock analyses one test at a time with a short gap between calls; if Google says "too many requests" it prints
+   "⏳ Gemini free-tier limit reached; waiting …s" and continues. **That's normal.**
+8. Run `npm run eval` and note the **real** accuracy numbers.
+
+Good to know:
+* Free-tier limits are per Google Cloud project and change over time; see them at **aistudio.google.com/rate-limit**.
+  If the daily quota is used up, TestSherlock says so and finishes with the rule engine.
+* Want a stronger free model? Add `TESTSHERLOCK_MODEL=gemini-3.8-flash` to `.env` and compare with `npm run eval`.
+* On the free tier Google may use what you send to improve its products. TestSherlock only sends evidence from the
+  DemoMart demo app (fake data, secrets redacted), so that's fine here. Never point it at confidential work projects
+  on a free tier.
+
+### Turn on the AI: Option C, Claude (paid)
 
 1. Get an API key from **platform.claude.com → API Keys** (needs an Anthropic account with credits).
 2. In `.env` set `TESTSHERLOCK_PROVIDER=claude` and paste the key after `ANTHROPIC_API_KEY=`.
@@ -253,7 +281,7 @@ a few full runs per day. If the daily limit is reached, TestSherlock says so and
 **Never** paste a key into chat, code, README or any file other than `.env`. `.env` is in `.gitignore`, so Git ignores it.
 
 To use the AI in GitHub Actions: repo → **Settings → Secrets and variables → Actions → New repository secret**,
-name `GROQ_API_KEY` (or `ANTHROPIC_API_KEY`), paste the key. Then **Actions → TestSherlock CI → Run workflow**.
+name `GROQ_API_KEY` (or `GEMINI_API_KEY` / `ANTHROPIC_API_KEY`), paste the key. Then **Actions → TestSherlock CI → Run workflow**.
 
 ---
 
@@ -291,11 +319,18 @@ name `GROQ_API_KEY` (or `ANTHROPIC_API_KEY`), paste the key. Then **Actions → 
 |---|---|
 | `Port 3210 is already in use` | Another DemoMart is running (maybe `npm run app`). Stop it with Ctrl+C, or close that terminal. |
 | `browserType.launch: Executable doesn't exist` | Run `npx playwright install chromium`. |
-| `AI: off. No GROQ_API_KEY found` | Create `.env` from `.env.example` and add your free Groq key. |
-| `AI: off. No ANTHROPIC_API_KEY found` | You chose `TESTSHERLOCK_PROVIDER=claude`; add the Claude key, or switch back to `groq`. |
+| `AI: off. No AI key in .env` | Create `.env` from `.env.example` and add a free Groq or Gemini key. |
+| `AI: off. No GROQ_API_KEY found` / `No GEMINI_API_KEY found` | `TESTSHERLOCK_PROVIDER` names a provider whose key is empty. Add that key, or empty `TESTSHERLOCK_PROVIDER=` so the key you have is used. |
+| `AI: off. No ANTHROPIC_API_KEY found` | You chose `TESTSHERLOCK_PROVIDER=claude`; add the Claude key, or empty that setting. |
 | `⏳ Groq free tier: pausing …s` | Normal. The free tier has a per-minute token limit; TestSherlock waits and continues. |
 | `AI stopped (Groq free-tier daily limit reached)` | The daily free quota is used up. Try again tomorrow; the rest of this run used the rule engine. |
 | `AI unavailable (invalid Groq API key)` | The key in `.env` is wrong. Create a new one at console.groq.com. |
+| Groq sign-in sends you back to the home page | A problem on Groq's side, not your laptop. Use Gemini (Option B) instead. |
+| `⏳ Gemini free-tier limit reached; waiting …s` | Normal. TestSherlock waits as long as Google asks and continues. |
+| `AI stopped (Gemini free-tier daily quota used up…)` | Try again after midnight Pacific time (about 1:30 pm in India); this run used the rule engine. |
+| `AI stopped (… has no free-tier quota for this key…)` | That model isn't free for your key. Remove `TESTSHERLOCK_MODEL` from `.env` to use `gemini-3.5-flash-lite`. |
+| `AI unavailable (invalid Gemini API key)` | The key in `.env` is wrong or was deleted. Create a new one at aistudio.google.com/api-keys. |
+| `Gemini API key not allowed: …` | Open aistudio.google.com: the project may need verification before the free tier works. |
 | `AI unavailable (invalid API key)` in the report | The key in `.env` is wrong or expired. |
 | `running scripts is disabled on this system` (PowerShell) | Use the Git Bash terminal in VS Code, or ask for help changing the PowerShell execution policy. |
 | `npm run demo` shows failures | That's expected; the demo injects bugs on purpose. Use `npm test` for a green run. |
