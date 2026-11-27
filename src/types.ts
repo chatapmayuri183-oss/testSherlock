@@ -203,7 +203,7 @@ export interface EvalResult {
 export interface TriageReport {
   generatedAt: string;
   run: Omit<RunFile, 'bundles' | 'tests'> & { tests: TestRecord[] };
-  ai: { enabled: boolean; model: string | null; note: string };
+  ai: { enabled: boolean; provider: string | null; model: string | null; note: string };
   bundles: EvidenceBundle[];
   verdicts: FinalVerdict[];
   release: ReleaseVerdict;

@@ -49,7 +49,7 @@ export function renderHtmlReport(report: TriageReport, outputDir: string, rootDi
   <dl class="meta">
     <div><dt>Profile</dt><dd>${esc(run.profile === 'none' ? 'healthy run' : `${run.profile} (faults injected)`)}</dd></div>
     <div><dt>Duration</dt><dd>${(run.durationMs / 1000).toFixed(1)} s</dd></div>
-    <div><dt>Analysis</dt><dd>${report.ai.enabled ? `Rules + AI (${esc(report.ai.model)})` : 'Rules only'}</dd></div>
+    <div><dt>Analysis</dt><dd>${report.ai.enabled ? `Rules + AI (${esc(report.ai.provider)} · ${esc(report.ai.model)})` : 'Rules only'}</dd></div>
   </dl>
 </header>
 ${report.ai.note ? `<p class="note">ℹ️ ${esc(report.ai.note)}</p>` : ''}

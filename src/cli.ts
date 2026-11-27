@@ -8,7 +8,7 @@
 //   npm run report   → open the HTML report in your browser
 //
 // Flow of `triage`:
-//   run.json → rules + Claude + guardrail (src/ai/analyzer.ts)
+//   run.json → rules + AI (Groq or Claude) + guardrail (src/ai/analyzer.ts)
 //            → flaky stats (src/flaky/history.ts)
 //            → GO / NO-GO / INCONCLUSIVE (src/verdict/release-verdict.ts)
 //            → accuracy check (src/eval/score.ts)
@@ -18,7 +18,8 @@
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { analyzeAll, createClaudeCaller } from './ai/analyzer';
+import { analyzeAll } from './ai/analyzer';
+import { createModelCaller } from './ai/providers';
 import { config } from './config';
 import { scoreRun } from './eval/score';
 import { computeFlakyStats, readHistory } from './flaky/history';
@@ -84,11 +85,14 @@ async function triage(args: string[]) {
   console.log(
     `   Run: ${run.totals.total} tests · ${green(`${run.totals.passed} passed`)} · ${red(`${run.totals.failed} failed`)} · ${yellow(`${run.totals.flaky} flaky`)} · profile: ${run.profile}`,
   );
-  console.log(config.aiEnabled ? `   AI: on (${config.model}, effort ${config.effort})` : `   AI: off. ${config.aiDisabledReason}`);
+  console.log(config.aiEnabled ? `   AI: on (${config.provider} · ${config.model}, effort ${config.effort})` : `   AI: off. ${config.aiDisabledReason}`);
+  if (config.aiEnabled && config.provider === 'groq' && bundles.length) {
+    console.log(dim("   Groq free tier allows ~8K tokens per minute, so this can take a few minutes. That's normal."));
+  }
   if (bundles.length) console.log(dim(`   Analysing ${bundles.length} failed/flaky test(s)…\n`));
 
-  // 1. Rules + AI + guardrail for every failed test
-  const caller = config.aiEnabled ? createClaudeCaller() : null;
+  // 1. Rules + AI + guardrail for every failed test (provider chosen in src/ai/providers.ts)
+  const caller = createModelCaller((message) => console.log(dim(`   ⏳ ${message}`)));
   const { verdicts, aiNote } = await analyzeAll(bundles, caller, (v, i) => {
     console.log(`   [${String(i + 1).padStart(2)}/${bundles.length}] ${categoryColor[v.classification](v.classification.padEnd(17))} ${v.title}`);
   });
@@ -103,6 +107,7 @@ async function triage(args: string[]) {
     run: runInfo,
     ai: {
       enabled: config.aiEnabled,
+      provider: config.aiEnabled ? config.provider : null,
       model: config.aiEnabled ? config.model : null,
       note: !config.aiEnabled ? config.aiDisabledReason : aiNote ? `AI stopped part-way (${aiNote}); remaining tests used the rule engine.` : '',
     },
@@ -165,7 +170,7 @@ function writeGithubSummary(report: TriageReport) {
     report.eval
       ? `**Accuracy vs injected faults:** final ${report.eval.finalCorrect}/${report.eval.triggered} · rules only ${report.eval.rulesOnlyCorrect}/${report.eval.triggered}`
       : '',
-    `_AI: ${report.ai.enabled ? report.ai.model : 'off (rules only)'}_`,
+    `_AI: ${report.ai.enabled ? `${report.ai.provider} · ${report.ai.model}` : 'off (rules only)'}_`,
   ];
   fs.appendFileSync(file, lines.join('\n') + '\n');
 }

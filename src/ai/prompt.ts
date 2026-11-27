@@ -48,5 +48,6 @@ export function buildUserMessage(bundle: EvidenceBundle, signals: RuleSignal[]):
     evidence: bundle.evidence.map(({ id, kind, summary, detail }) => ({ id, kind, summary, ...(detail ? { detail } : {}) })),
     ruleSignals: signals.map(({ ruleId, category, strength, reason, evidenceIds }) => ({ ruleId, category, strength, reason, evidenceIds })),
   };
-  return `Triage this failed test.\n\n<evidence_bundle>\n${JSON.stringify(payload, null, 2)}\n</evidence_bundle>`;
+  // Compact JSON (no indentation): the model reads it just as well and it uses fewer tokens.
+  return `Triage this failed test.\n\n<evidence_bundle>\n${JSON.stringify(payload)}\n</evidence_bundle>`;
 }

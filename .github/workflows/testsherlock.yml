@@ -6,9 +6,10 @@
 #   4. uploads the TestSherlock report as a downloadable artifact
 # The verdict is also shown on the workflow run's Summary page.
 #
-# AI: add a repository secret named ANTHROPIC_API_KEY
-# (GitHub → Settings → Secrets and variables → Actions). Without it, the
-# triage runs in rules-only mode.
+# AI: add a repository secret (GitHub → Settings → Secrets and variables → Actions):
+#   GROQ_API_KEY      → free Groq API (used first if present)
+#   ANTHROPIC_API_KEY → Claude API (paid)
+# Without any key, the triage runs in rules-only mode.
 # ─────────────────────────────────────────────────────────────────────────────
 name: TestSherlock CI
 
@@ -49,6 +50,7 @@ jobs:
       - name: Fault-injected demo + triage
         run: npm run demo
         env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
       - name: Upload TestSherlock report
