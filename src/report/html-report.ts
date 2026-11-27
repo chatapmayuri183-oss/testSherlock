@@ -206,8 +206,9 @@ ${rows.map((f) => `<tr><td>${esc(f.title)}</td><td>${f.history.map(dot).join('')
 }
 
 const CSS = `
-:root{--bg:#f5f6f8;--card:#fff;--text:#1c2230;--muted:#5d6676;--border:#dfe3ea;--ok:#1b7f3b;--bad:#c62828;--warn:#b26a00;--code:#f0f2f5}
-@media (prefers-color-scheme: dark){:root{--bg:#12151b;--card:#1b1f27;--text:#e6e9ef;--muted:#9aa3b2;--border:#2c323d;--ok:#4cc276;--bad:#ff6b6b;--warn:#f0b44c;--code:#232833}}
+:root{--bg:#f5f6f8;--card:#fff;--text:#1c2230;--muted:#5d6676;--border:#dfe3ea;--ok:#1b7f3b;--bad:#c62828;--warn:#b26a00;--code:#f0f2f5;--link:#1d5fd1}
+@media (prefers-color-scheme: dark){:root{--bg:#12151b;--card:#1b1f27;--text:#e6e9ef;--muted:#9aa3b2;--border:#2c323d;--ok:#4cc276;--bad:#ff6b6b;--warn:#f0b44c;--code:#232833;--link:#7ab3ff}}
+a{color:var(--link)}
 *{box-sizing:border-box}body{margin:0 auto;max-width:1100px;padding:24px 16px 60px;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--text)}
 h1{margin:0;font-size:28px}h2{margin:0 0 8px}h3{margin:0}.section{margin-top:36px}.muted{color:var(--muted)}.small{font-size:12px}
 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
