@@ -14,7 +14,7 @@ TestSherlock does that for you:
 1. While tests run, it **records evidence**: API calls, network requests, console errors, page crashes, and what was on the screen.
 2. After the run, it **numbers the evidence** (E1, E2, E3…).
 3. **Rules** check the obvious things (for example "passed on retry" = flaky).
-4. **Claude (AI)** reads the evidence and decides the category. It **must cite evidence IDs**.
+4. **An AI model** (free **Groq** by default, or **Claude**) reads the evidence and decides the category. It **must cite evidence IDs**.
 5. A **guardrail** rejects any AI answer that cites evidence that doesn't exist.
 6. It gives the whole run a **GO / NO-GO / INCONCLUSIVE** verdict and writes an **HTML report**.
 7. Because the demo app has **known fake bugs**, it can also **measure its own accuracy**.
@@ -53,9 +53,10 @@ TestSherlock does that for you:
 | 2 | **DemoMart demo app** + fault injection | `demo-app/*`, `faults/demo-profile.json` |
 | 3 | **20 Playwright tests** (10 UI, 10 API) + evidence fixture | `tests/*` |
 | 4 | **Evidence reporter**, evidence bundles, redaction | `src/reporter/*`, `src/evidence/*` |
-| 5 | **Rule engine** + **Claude analyzer** + **guardrail** | `src/rules/*`, `src/ai/*` |
+| 5 | **Rule engine** + **AI analyzer** + **guardrail** | `src/rules/*`, `src/ai/*` |
 | 6 | **Flaky detection**, **run verdict**, **accuracy eval**, **HTML report**, **CLI** | `src/flaky/*`, `src/verdict/*`, `src/eval/*`, `src/report/*`, `src/cli.ts` |
 | 7 | **Unit tests**, **CI workflow**, **README**, this guide | `unit-tests/*`, `.github/workflows/testsherlock.yml`, `README.md` |
+| 8 | **Free AI provider (Groq)** next to Claude; pick one with `TESTSHERLOCK_PROVIDER` | `src/ai/groq.ts`, `src/ai/claude.ts`, `src/ai/providers.ts`, `src/ai/model-caller.ts` |
 
 Extra things done while building:
 * Installed `typescript` (dev) so `npm run typecheck` can check all the code.
@@ -74,8 +75,10 @@ Extra things done while building:
 | `tsx` | dev | Runs `.ts` files directly (demo app, CLI, unit tests) |
 | `@types/express`, `@types/node` | dev | Code suggestions and type checks in VS Code |
 | `express` | runtime | The DemoMart web server |
-| `@anthropic-ai/sdk` | runtime | Talks to Claude |
-| `zod` | runtime | Defines the JSON shape Claude must answer with, and checks it |
+| `@anthropic-ai/sdk` | runtime | Talks to Claude (paid option) |
+| `zod` | runtime | Defines the JSON shape the AI must answer with, and checks it |
+
+Groq (the free AI option) needs **no library**: `src/ai/groq.ts` calls its REST API with Node's built-in `fetch`.
 | `dotenv` | runtime | Loads your API key from `.env` |
 
 Browsers: Playwright's Chromium (installed by `npm init playwright`). Only Chromium is used for UI tests.
@@ -112,9 +115,13 @@ testSherlock/
 │   ├── evidence/build-bundle.ts  Turns raw data into numbered evidence E1..En
 │   ├── evidence/redact.ts        Removes passwords/tokens; strips colour codes
 │   ├── rules/rules.ts            Rules R1–R8 + rules-only verdict
-│   ├── ai/prompt.ts              What we tell Claude
-│   ├── ai/schema.ts              JSON shape Claude must reply with
-│   ├── ai/analyzer.ts            Calls Claude (one call per failed test), retries, fallbacks
+│   ├── ai/prompt.ts              What we tell the AI
+│   ├── ai/schema.ts              JSON shape the AI must reply with
+│   ├── ai/model-caller.ts        The common "plug" every AI provider fits into
+│   ├── ai/providers.ts           Picks Groq or Claude from .env
+│   ├── ai/groq.ts                FREE provider: Groq API (fetch, strict JSON schema, rate-limit pacing)
+│   ├── ai/claude.ts              Paid provider: Claude API (Anthropic SDK)
+│   ├── ai/analyzer.ts            One AI call per failed test, retries, falls back to rules
 │   ├── ai/guardrail.ts           Anti-hallucination checks
 │   ├── flaky/history.ts          Run history + flaky labels
 │   ├── verdict/release-verdict.ts  GO / NO-GO / INCONCLUSIVE rules
@@ -162,7 +169,8 @@ npm run demo
        for each failed test (src/ai/analyzer.ts → analyzeAll):
           src/rules/rules.ts     runRules()      → signals (hard / strong / weak)
           src/ai/prompt.ts       buildUserMessage()
-          Claude (if API key)    structured JSON answer (src/ai/schema.ts)
+          AI (if a key is set)   src/ai/providers.ts → groq.ts (free) or claude.ts (paid)
+                                 structured JSON answer (src/ai/schema.ts)
           src/ai/guardrail.ts    applyGuardrail()  → final verdict
           (no key / AI error → rulesOnlyVerdict())
        src/flaky/history.ts       computeFlakyStats()
@@ -188,7 +196,7 @@ When rules disagree: stronger wins; on a tie the order is FLAKY → ENVIRONMENT 
 
 ### The guardrail (src/ai/guardrail.ts)
 
-1. Evidence IDs Claude cites must exist. Fake IDs are removed and confidence is lowered.
+1. Evidence IDs the AI cites must exist. Fake IDs are removed and confidence is lowered.
 2. No valid evidence cited → answer becomes **UNKNOWN**.
 3. A **hard** rule (e.g. passed on retry) always wins over the AI.
 4. Severity only for real defects.
@@ -213,23 +221,39 @@ Open VS Code → **Terminal → New Terminal** (you're in `C:\playwright javascr
 | `npm run eval` | Table of expected vs final vs rules-only answers, with ✔/✘. |
 | `npm run triage` | Re-analyses the last run without re-running tests. |
 | `npm run app` | Starts DemoMart. Open http://localhost:3210, log in with `qa.tester` / `Secret123!`. Press Ctrl+C to stop. |
-| `npm run unit` | 27 unit tests for the logic, all passing. |
+| `npm run unit` | 35 unit tests for the logic (incl. a fake Groq server), all passing. |
 | `npm run typecheck` | No output = no type errors. |
 | `npx playwright test --ui` | Playwright's UI mode: click tests to run and watch them. |
 | `npx playwright show-report` | Playwright's own HTML report (screenshots, traces). |
 | `npx playwright show-trace "<path to trace.zip>"` | Step-by-step replay of a failed test (paths are in the TestSherlock report). |
 
-### Turn on the AI (Claude)
+### Turn on the AI: Option A, Groq (FREE, recommended)
 
-1. Get an API key from **platform.claude.com → API Keys** (you need an Anthropic account with credits).
-2. In the project folder, copy `.env.example` and name the copy **`.env`**.
-3. Open `.env` and paste the key after `ANTHROPIC_API_KEY=` (no quotes, no spaces). Save.
-4. Run `npm run demo`. The header now says **"AI: on (claude-opus-5-5, …)"**, and the "Decided by" column shows **ai**.
-5. Run `npm run eval` and note the **real** accuracy numbers for your resume.
+1. Open **console.groq.com** and sign up (Google sign-in with your Gmail works). **No credit card needed.**
+2. Left menu → **API Keys** → **Create API Key** → name it `testsherlock` → **Submit**.
+3. **Copy the key now** (starts with `gsk_`). It's shown only once.
+4. In the VS Code terminal (project folder): `cp .env.example .env`
+5. Open `.env`, paste the key after `GROQ_API_KEY=` (no quotes, no spaces). Keep `TESTSHERLOCK_PROVIDER=groq`. Save (Ctrl+S).
+6. `git status` → `.env` must **not** be listed (it's in `.gitignore`).
+7. Run `npm run demo`. The header says **"AI: on (groq · openai/gpt-oss-120b, effort low)"**.
+   The free tier allows about 8K tokens per minute, so TestSherlock analyses one test at a time and sometimes prints
+   "⏳ Groq free tier: pausing …s". **That's normal**; the whole triage takes a few minutes.
+8. Run `npm run eval` and note the **real** accuracy numbers for your resume.
 
-**Never** paste the key into chat, code, README or any file other than `.env`. `.env` is in `.gitignore`, so Git ignores it.
+Free-tier limits (from Groq's docs, may change): about 30 requests/minute, 1,000 requests/day, 8K tokens/minute and
+200K tokens/day for `openai/gpt-oss-120b`. One demo triage uses roughly 16 requests and ~40–60K tokens, so you can do
+a few full runs per day. If the daily limit is reached, TestSherlock says so and finishes with the rule engine.
 
-To add the key to GitHub Actions: repo → **Settings → Secrets and variables → Actions → New repository secret**, name `ANTHROPIC_API_KEY`.
+### Turn on the AI: Option B, Claude (paid)
+
+1. Get an API key from **platform.claude.com → API Keys** (needs an Anthropic account with credits).
+2. In `.env` set `TESTSHERLOCK_PROVIDER=claude` and paste the key after `ANTHROPIC_API_KEY=`.
+3. Run `npm run demo`. The header says **"AI: on (claude · claude-opus-5-5, …)"**.
+
+**Never** paste a key into chat, code, README or any file other than `.env`. `.env` is in `.gitignore`, so Git ignores it.
+
+To use the AI in GitHub Actions: repo → **Settings → Secrets and variables → Actions → New repository secret**,
+name `GROQ_API_KEY` (or `ANTHROPIC_API_KEY`), paste the key. Then **Actions → TestSherlock CI → Run workflow**.
 
 ---
 
@@ -267,7 +291,11 @@ To add the key to GitHub Actions: repo → **Settings → Secrets and variables 
 |---|---|
 | `Port 3210 is already in use` | Another DemoMart is running (maybe `npm run app`). Stop it with Ctrl+C, or close that terminal. |
 | `browserType.launch: Executable doesn't exist` | Run `npx playwright install chromium`. |
-| `AI: off. No ANTHROPIC_API_KEY found` | Create `.env` from `.env.example` and add your key. |
+| `AI: off. No GROQ_API_KEY found` | Create `.env` from `.env.example` and add your free Groq key. |
+| `AI: off. No ANTHROPIC_API_KEY found` | You chose `TESTSHERLOCK_PROVIDER=claude`; add the Claude key, or switch back to `groq`. |
+| `⏳ Groq free tier: pausing …s` | Normal. The free tier has a per-minute token limit; TestSherlock waits and continues. |
+| `AI stopped (Groq free-tier daily limit reached)` | The daily free quota is used up. Try again tomorrow; the rest of this run used the rule engine. |
+| `AI unavailable (invalid Groq API key)` | The key in `.env` is wrong. Create a new one at console.groq.com. |
 | `AI unavailable (invalid API key)` in the report | The key in `.env` is wrong or expired. |
 | `running scripts is disabled on this system` (PowerShell) | Use the Git Bash terminal in VS Code, or ask for help changing the PowerShell execution policy. |
 | `npm run demo` shows failures | That's expected; the demo injects bugs on purpose. Use `npm test` for a green run. |
