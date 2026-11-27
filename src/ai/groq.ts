@@ -16,10 +16,9 @@
 //   3. stops using the AI (rules take over) if the DAILY limit is used up
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { z } from 'zod';
 import { config } from '../config';
 import { AiDisabledError, type ModelCaller } from './model-caller';
-import { AiVerdictSchema } from './schema';
+import { verdictJsonSchema } from './schema';
 
 export const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions';
 
@@ -38,11 +37,8 @@ export interface GroqOptions {
   maxRateLimitRetries?: number;
 }
 
-// Our Zod schema as plain JSON schema (Groq doesn't need the "$schema" line).
-export function groqJsonSchema(): Record<string, unknown> {
-  const { $schema: _ignored, ...schema } = z.toJSONSchema(AiVerdictSchema) as Record<string, unknown>;
-  return schema;
-}
+// Our Zod schema as plain JSON schema (shared with Gemini, see src/ai/schema.ts).
+export const groqJsonSchema = verdictJsonSchema;
 
 // Groq reset times look like "7.66s", "2m59.56s" or "120ms". Converts to milliseconds.
 export function parseGroqDuration(value: string | null): number {

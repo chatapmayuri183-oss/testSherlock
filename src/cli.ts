@@ -8,7 +8,7 @@
 //   npm run report   → open the HTML report in your browser
 //
 // Flow of `triage`:
-//   run.json → rules + AI (Groq or Claude) + guardrail (src/ai/analyzer.ts)
+//   run.json → rules + AI (Groq, Gemini or Claude) + guardrail (src/ai/analyzer.ts)
 //            → flaky stats (src/flaky/history.ts)
 //            → GO / NO-GO / INCONCLUSIVE (src/verdict/release-verdict.ts)
 //            → accuracy check (src/eval/score.ts)
@@ -86,8 +86,9 @@ async function triage(args: string[]) {
     `   Run: ${run.totals.total} tests · ${green(`${run.totals.passed} passed`)} · ${red(`${run.totals.failed} failed`)} · ${yellow(`${run.totals.flaky} flaky`)} · profile: ${run.profile}`,
   );
   console.log(config.aiEnabled ? `   AI: on (${config.provider} · ${config.model}, effort ${config.effort})` : `   AI: off. ${config.aiDisabledReason}`);
-  if (config.aiEnabled && config.provider === 'groq' && bundles.length) {
-    console.log(dim("   Groq free tier allows ~8K tokens per minute, so this can take a few minutes. That's normal."));
+  if (config.aiEnabled && config.provider !== 'claude' && bundles.length) {
+    const limit = config.provider === 'groq' ? 'Groq free tier allows ~8K tokens per minute' : 'Gemini free tier allows only a few calls per minute';
+    console.log(dim(`   ${limit}, so this can take a few minutes. That's normal.`));
   }
   if (bundles.length) console.log(dim(`   Analysing ${bundles.length} failed/flaky test(s)…\n`));
 

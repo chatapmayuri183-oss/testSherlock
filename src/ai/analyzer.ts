@@ -3,8 +3,8 @@
 // Sends each failed test's evidence to the AI and turns the reply into a
 // FinalVerdict (after the guardrail has checked it).
 //
-// The AI itself is "pluggable": src/ai/providers.ts picks Groq (free) or
-// Claude (paid). This file only sees a `ModelCaller` function, so unit tests
+// The AI itself is "pluggable": src/ai/providers.ts picks Groq (free),
+// Gemini (free tier) or Claude (paid). This file only sees a `ModelCaller` function, so unit tests
 // can pass a fake one and test everything without an API key.
 //
 // Design choices (good interview talking points):

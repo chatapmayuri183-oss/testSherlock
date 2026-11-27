@@ -13,24 +13,46 @@ const ROOT = path.resolve(__dirname, '..');
 
 // ── Which AI provider? ──────────────────────────────────────────────────────
 //   groq   = FREE (key from console.groq.com), open-source models
+//   gemini = FREE tier (key from aistudio.google.com), Google's Gemini models
 //   claude = paid Anthropic API
-// If TESTSHERLOCK_PROVIDER isn't set: use Groq when a Groq key exists, else Claude
-// when an Anthropic key exists, else Groq (so the hint points to the free option).
-const hasGroqKey = Boolean(process.env.GROQ_API_KEY);
-const hasAnthropicKey = Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
-const providerSetting = (process.env.TESTSHERLOCK_PROVIDER ?? '').trim().toLowerCase();
-const provider: 'groq' | 'claude' =
-  providerSetting === 'claude' || providerSetting === 'groq' ? providerSetting : hasGroqKey ? 'groq' : hasAnthropicKey ? 'claude' : 'groq';
-const aiSwitchedOff = (process.env.TESTSHERLOCK_AI ?? 'on').toLowerCase() === 'off';
-const hasKey = provider === 'groq' ? hasGroqKey : hasAnthropicKey;
+// If TESTSHERLOCK_PROVIDER is empty, the first provider that has a key is used
+// (Groq, then Gemini, then Claude). No key at all = rules-only mode.
+export const PROVIDERS = ['groq', 'gemini', 'claude'] as const;
+export type Provider = (typeof PROVIDERS)[number];
 
-function disabledReason(): string {
-  if (aiSwitchedOff) return 'TESTSHERLOCK_AI=off, so running in rules-only mode';
-  if (providerSetting && providerSetting !== provider) return `Unknown TESTSHERLOCK_PROVIDER "${providerSetting}" (use groq or claude), so running in rules-only mode`;
-  if (!hasKey && provider === 'groq') return 'No GROQ_API_KEY found in .env (free key: console.groq.com), so running in rules-only mode';
-  if (!hasKey) return 'No ANTHROPIC_API_KEY found in .env, so running in rules-only mode';
-  return '';
+const DEFAULT_MODEL: Record<Provider, string> = {
+  groq: 'openai/gpt-oss-120b',
+  gemini: 'gemini-3.5-flash-lite',
+  claude: 'claude-opus-5-5',
+};
+
+const MISSING_KEY: Record<Provider, string> = {
+  groq: 'No GROQ_API_KEY found in .env (free key: console.groq.com)',
+  gemini: 'No GEMINI_API_KEY found in .env (free key: aistudio.google.com)',
+  claude: 'No ANTHROPIC_API_KEY found in .env',
+};
+
+// Works out the provider and whether the AI can run. Exported for unit tests.
+export function resolveProvider(env: NodeJS.ProcessEnv): { provider: Provider; disabledReason: string } {
+  const hasKey: Record<Provider, boolean> = {
+    groq: Boolean(env.GROQ_API_KEY),
+    gemini: Boolean(env.GEMINI_API_KEY),
+    claude: Boolean(env.ANTHROPIC_API_KEY || env.ANTHROPIC_AUTH_TOKEN),
+  };
+  const setting = (env.TESTSHERLOCK_PROVIDER ?? '').trim().toLowerCase();
+  const known = (PROVIDERS as readonly string[]).includes(setting);
+  const provider: Provider = known ? (setting as Provider) : (PROVIDERS.find((p) => hasKey[p]) ?? 'groq');
+
+  let disabledReason = '';
+  if ((env.TESTSHERLOCK_AI ?? 'on').toLowerCase() === 'off') disabledReason = 'TESTSHERLOCK_AI=off';
+  else if (setting && !known) disabledReason = `Unknown TESTSHERLOCK_PROVIDER "${setting}" (use groq, gemini or claude)`;
+  else if (!setting && !Object.values(hasKey).some(Boolean)) disabledReason = 'No AI key in .env (free: GROQ_API_KEY or GEMINI_API_KEY)';
+  else if (!hasKey[provider]) disabledReason = MISSING_KEY[provider];
+  return { provider, disabledReason: disabledReason && `${disabledReason}, so running in rules-only mode` };
 }
+
+const { provider, disabledReason } = resolveProvider(process.env);
+const isFreeTier = provider !== 'claude';
 
 export const config = {
   root: ROOT,
@@ -42,13 +64,13 @@ export const config = {
 
   // ── AI settings ──
   provider,
-  aiEnabled: disabledReason() === '',
-  aiDisabledReason: disabledReason(),
-  model: process.env.TESTSHERLOCK_MODEL || (provider === 'groq' ? 'openai/gpt-oss-120b' : 'claude-opus-5-5'),
-  // How hard the model thinks. Low keeps Groq's free token budget for more tests.
-  effort: (process.env.TESTSHERLOCK_EFFORT || (provider === 'groq' ? 'low' : 'medium')) as 'low' | 'medium' | 'high',
-  // How many failures are analysed at the same time (1 for Groq's free per-minute limits).
-  aiConcurrency: provider === 'groq' ? 1 : 3,
+  aiEnabled: disabledReason === '',
+  aiDisabledReason: disabledReason,
+  model: process.env.TESTSHERLOCK_MODEL || DEFAULT_MODEL[provider],
+  // How hard the model thinks. Low keeps the free token budgets for more tests.
+  effort: (process.env.TESTSHERLOCK_EFFORT || (isFreeTier ? 'low' : 'medium')) as 'low' | 'medium' | 'high',
+  // How many failures are analysed at the same time (1 for the free tiers' per-minute limits).
+  aiConcurrency: isFreeTier ? 1 : 3,
 
   // ── Evidence size limits (keeps the AI input small and focused) ──
   maxBodyChars: Number(process.env.TESTSHERLOCK_MAX_BODY_CHARS || 1200),

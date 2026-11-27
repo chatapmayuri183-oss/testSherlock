@@ -8,6 +8,7 @@
 #
 # AI: add a repository secret (GitHub → Settings → Secrets and variables → Actions):
 #   GROQ_API_KEY      → free Groq API (used first if present)
+#   GEMINI_API_KEY    → free Gemini API tier (used if there is no Groq key)
 #   ANTHROPIC_API_KEY → Claude API (paid)
 # Without any key, the triage runs in rules-only mode.
 # ─────────────────────────────────────────────────────────────────────────────
@@ -51,6 +52,7 @@ jobs:
         run: npm run demo
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 
       - name: Upload TestSherlock report

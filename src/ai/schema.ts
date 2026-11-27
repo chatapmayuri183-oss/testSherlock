@@ -1,10 +1,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // src/ai/schema.ts
-// The exact JSON shape Claude must answer with (a Zod schema).
+// The exact JSON shape the AI must answer with (a Zod schema).
 //
 // It's used twice:
-//   1. Sent to the Claude API as "structured output", so the API itself makes
-//      Claude reply in exactly this shape.
+//   1. Sent to the AI API as "structured output" (Claude, Groq or Gemini), so
+//      the API itself makes the model reply in exactly this shape.
 //   2. Checked again on our side (safeParse) before we trust the answer.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -23,3 +23,10 @@ export const AiVerdictSchema = z.object({
 });
 
 export type AiVerdict = z.infer<typeof AiVerdictSchema>;
+
+// The same schema as plain JSON Schema, for providers called with `fetch` (Groq, Gemini).
+// The "$schema" line is dropped because the APIs don't need it.
+export function verdictJsonSchema(): Record<string, unknown> {
+  const { $schema: _ignored, ...schema } = z.toJSONSchema(AiVerdictSchema) as Record<string, unknown>;
+  return schema;
+}
