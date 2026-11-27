@@ -61,6 +61,7 @@ In the demo, `user can place an order` fails because the **Place order** button 
 
 * **Rule engine alone:** sees the 500 and says `REAL_DEFECT`. ❌
 * **Rules + AI:** the model reads the ARIA snapshot (E7: `button "Confirm purchase"`), sees the test failed while locating the button, and should answer `AUTOMATION_ISSUE`, listing the analytics 500 under *also noticed*. It has to cite real evidence (E1/E7) to be accepted. `npm run eval` shows whether it actually did.
+* **Actual Gemini answer:** `AUTOMATION_ISSUE`, citing E1, E2 and E7: *"The test attempted to click a button with the name 'Place order', but the actual button label in the UI is 'Confirm purchase'."* The analytics 500 was listed as unrelated. ✅
 
 ![Failure card](docs/images/report-failure-card.png)
 
@@ -141,7 +142,9 @@ Measured on the demo profile (16 labelled failures):
 | Mode | Correct |
 |---|---|
 | Rule engine alone | 15 / 16 (94%): misses the red-herring case |
-| Rules + AI | Run `npm run demo` with a Groq or Gemini (free) or Claude key; `npm run eval` prints both numbers side by side |
+| Rules + AI (Gemini `gemini-3.5-flash-lite`, free tier) | **16 / 16 (100%)**: fixes the red-herring case by citing the ARIA snapshot; same answers in 2 of 2 runs |
+
+Measured on 2026-11-27 with `npm run demo` + `npm run eval`. 16 cases is a small sample, so treat it as a sanity check rather than a benchmark. Other providers or models can be compared with the same two commands.
 
 ## Project structure
 
