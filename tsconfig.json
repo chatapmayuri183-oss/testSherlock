@@ -1,0 +1,16 @@
+{
+  // TypeScript settings. Used by `npm run typecheck` and by VS Code.
+  // Playwright and tsx run the .ts files directly, so nothing is compiled to disk.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["src", "tests", "demo-app", "unit-tests", "playwright.config.ts"]
+}

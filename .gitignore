@@ -1,0 +1,15 @@
+
+# Playwright
+node_modules/
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+/playwright/.auth/
+
+# TestSherlock
+.env
+testsherlock-output/
+
+# Private notes (kept on your laptop only)
+INTERVIEW_NOTES.md

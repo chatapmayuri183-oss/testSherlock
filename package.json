@@ -1,0 +1,45 @@
+{
+  "name": "testsherlock",
+  "version": "1.0.0",
+  "description": "Evidence-based AI failure triage for Playwright UI and API tests",
+  "scripts": {
+    "app": "tsx demo-app/server.ts",
+    "test": "playwright test",
+    "demo": "tsx src/cli.ts demo",
+    "triage": "tsx src/cli.ts triage",
+    "eval": "tsx src/cli.ts eval",
+    "report": "tsx src/cli.ts open",
+    "unit": "tsx --test --test-reporter=spec unit-tests/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "check": "npm run typecheck && npm run unit"
+  },
+  "keywords": [
+    "playwright",
+    "typescript",
+    "qa",
+    "test-automation",
+    "ai",
+    "claude",
+    "triage",
+    "flaky-tests"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
