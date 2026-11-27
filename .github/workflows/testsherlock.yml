@@ -1,0 +1,62 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# TestSherlock CI: runs on every push / pull request to main.
+#   1. type-check + unit tests
+#   2. healthy Playwright suite (must pass)
+#   3. fault-injected demo + triage (failures are expected; the job stays green)
+#   4. uploads the TestSherlock report as a downloadable artifact
+# The verdict is also shown on the workflow run's Summary page.
+#
+# AI: add a repository secret named ANTHROPIC_API_KEY
+# (GitHub → Settings → Secrets and variables → Actions). Without it, the
+# triage runs in rules-only mode.
+# ─────────────────────────────────────────────────────────────────────────────
+name: TestSherlock CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  test-and-triage:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Chromium for Playwright
+        run: npx playwright install --with-deps chromium
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Unit tests (rules, guardrail, redaction, verdict)
+        run: npm run unit
+
+      - name: Healthy test suite (must pass)
+        run: npm test
+
+      - name: Fault-injected demo + triage
+        run: npm run demo
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+
+      - name: Upload TestSherlock report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: testsherlock-report
+          path: |
+            testsherlock-output/
+            test-results/
+          retention-days: 14
