@@ -1,0 +1,35 @@
+/* DemoMart styles: simple and readable. Nothing here matters for the tests. */
+:root {
+  --bg: #f6f7f9;
+  --card: #ffffff;
+  --text: #1d2430;
+  --muted: #5b6472;
+  --accent: #2f5bd3;
+  --error: #b42318;
+  --border: #dde1e7;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+h1, h2, h3 { margin: 0 0 12px; }
+.muted { color: var(--muted); }
+.error { color: var(--error); font-weight: 600; }
+.hint { color: var(--muted); font-size: 14px; margin-top: 20px; }
+button { font: inherit; padding: 10px 16px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; cursor: pointer; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.link { background: none; color: var(--accent); padding: 4px 8px; }
+input { font: inherit; width: 100%; padding: 10px; margin: 4px 0 14px; border: 1px solid var(--border); border-radius: 8px; }
+
+.login-card { max-width: 380px; margin: 10vh auto; background: var(--card); padding: 32px; border-radius: 14px; border: 1px solid var(--border); }
+.login-card button { width: 100%; }
+
+.topbar { display: flex; gap: 20px; align-items: center; padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.brand { font-size: 20px; margin-right: auto; }
+.badge { background: #eef2ff; padding: 4px 10px; border-radius: 999px; }
+
+.layout { display: grid; grid-template-columns: 1fr 320px; gap: 24px; padding: 24px; }
+@media (max-width: 760px) { .layout { grid-template-columns: 1fr; } }
+.grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 16px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+.cart { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; align-self: start; }
+.cart ul { padding-left: 18px; }
+.confirmation { margin-top: 16px; padding: 12px; border-radius: 8px; background: #ecfdf3; }

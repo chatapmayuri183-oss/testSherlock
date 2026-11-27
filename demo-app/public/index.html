@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- DemoMart login page. Served at "/" by demo-app/server.ts -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DemoMart · Log in</title>
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body>
+    <main class="login-card">
+      <h1>DemoMart</h1>
+      <p class="muted">Demo shop used to test TestSherlock</p>
+
+      <form id="login-form" novalidate>
+        <label for="username">Username</label>
+        <input id="username" name="username" autocomplete="username" data-testid="username" />
+
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" data-testid="password" />
+
+        <button type="submit" data-testid="login-button">Log in</button>
+        <p role="alert" class="error" data-testid="login-error" hidden></p>
+      </form>
+
+      <p class="hint">Test user: <code>qa.tester</code> / <code>Secret123!</code></p>
+    </main>
+    <script src="/assets/app.js"></script>
+  </body>
+</html>

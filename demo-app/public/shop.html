@@ -1,0 +1,41 @@
+<!doctype html>
+<!-- DemoMart shop page. Served at "/shop" by demo-app/server.ts.
+     The BUTTON_RENAMED fault rewrites the "Place order" button text before sending this page. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DemoMart · Shop</title>
+    <link rel="stylesheet" href="/assets/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <strong class="brand">DemoMart</strong>
+      <span>Hello, <span data-testid="user-name"></span></span>
+      <span class="badge">Cart: <span data-testid="cart-count">0</span></span>
+      <button type="button" id="logout" class="link">Log out</button>
+    </header>
+
+    <main id="shop" class="layout">
+      <section aria-labelledby="products-heading">
+        <h2 id="products-heading">Products</h2>
+        <p role="status" class="muted" data-testid="products-status"></p>
+        <ul class="grid" data-testid="product-list"></ul>
+      </section>
+
+      <aside aria-labelledby="cart-heading" class="cart">
+        <h2 id="cart-heading">Your cart</h2>
+        <ul data-testid="cart-items"></ul>
+        <p>Total: <strong data-testid="cart-total">$0.00</strong></p>
+        <button type="button" id="place-order" data-testid="place-order" disabled>Place order</button>
+        <p role="alert" class="error" data-testid="checkout-error" hidden></p>
+
+        <div class="confirmation" data-testid="order-confirmation" hidden>
+          <h3>Order <span data-testid="order-number"></span> confirmed</h3>
+          <p>Total charged: <span data-testid="order-total"></span></p>
+        </div>
+      </aside>
+    </main>
+    <script src="/assets/app.js"></script>
+  </body>
+</html>

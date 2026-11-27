@@ -1,0 +1,23 @@
+{
+  "name": "demo",
+  "description": "Fault-injection profile used by `npm run demo`. Each key is a test title. 'faults' are switched on in the demo app for that test; 'expected' is the correct TestSherlock answer, used only by the eval (src/eval/score.ts). The AI never sees this file.",
+  "tests": {
+    "valid user can log in and reach the shop": { "faults": ["LOGIN_500"], "expected": "REAL_DEFECT" },
+    "QA user sees their name after login": { "faults": ["USER_MISSING"], "expected": "TEST_DATA_ISSUE" },
+    "product catalogue lists all products": { "faults": ["INVENTORY_DOWN"], "expected": "ENVIRONMENT_ISSUE" },
+    "product cards show name and price": { "faults": ["PRODUCTS_CONTRACT_CHANGED"], "expected": "REAL_DEFECT" },
+    "user can add a product to the cart": { "faults": ["FLAKY_LATENCY"], "expected": "FLAKY" },
+    "user can place an order": { "faults": ["BUTTON_RENAMED", "ANALYTICS_DOWN"], "expected": "AUTOMATION_ISSUE" },
+    "order confirmation shows an order number": { "faults": ["BUTTON_RENAMED"], "expected": "AUTOMATION_ISSUE" },
+    "order total matches the cart total": { "faults": ["WRONG_TOTAL"], "expected": "REAL_DEFECT" },
+
+    "POST /api/login returns a token for valid credentials": { "faults": ["LOGIN_500"], "expected": "REAL_DEFECT" },
+    "POST /api/login works for the seeded QA user": { "faults": ["USER_MISSING"], "expected": "TEST_DATA_ISSUE" },
+    "GET /api/products returns the catalogue": { "faults": ["INVENTORY_DOWN"], "expected": "ENVIRONMENT_ISSUE" },
+    "GET /api/products matches the response contract": { "faults": ["PRODUCTS_CONTRACT_CHANGED"], "expected": "REAL_DEFECT" },
+    "GET /api/products/:id responds within the timeout": { "faults": ["FLAKY_LATENCY"], "expected": "FLAKY" },
+    "POST /api/orders calculates the total correctly": { "faults": ["WRONG_TOTAL"], "expected": "REAL_DEFECT" },
+    "POST /api/orders accepts an in-stock product": { "faults": ["OUT_OF_STOCK"], "expected": "TEST_DATA_ISSUE" },
+    "GET /api/orders/:id returns the created order": { "faults": ["DB_CONNECTION_LOST"], "expected": "ENVIRONMENT_ISSUE" }
+  }
+}
