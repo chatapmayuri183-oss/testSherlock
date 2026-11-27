@@ -1,5 +1,7 @@
 # 🔍 TestSherlock
 
+[![TestSherlock CI](https://github.com/chatapmayuri183-oss/testSherlock/actions/workflows/testsherlock.yml/badge.svg)](https://github.com/chatapmayuri183-oss/testSherlock/actions/workflows/testsherlock.yml)
+
 **Evidence-based AI failure triage for Playwright UI and API tests.**
 
 When a test run goes red, someone has to open every failure and work out whether the cause is the **app**, the **test script**, the **test data**, the **environment**, or just a **flaky** test. TestSherlock does that first pass automatically. It captures evidence while the tests run, applies fixed rules, asks Claude only for the judgement calls, **rejects any AI conclusion that isn't backed by captured evidence**, and gives the whole run a **GO / NO-GO / INCONCLUSIVE** verdict.
@@ -95,8 +97,8 @@ With no fault header the app is healthy and **all 20 tests pass**.
 **Prerequisites:** Node.js 20+ and Git.
 
 ```bash
-git clone https://github.com/chatapmayuri183-oss/testsherlock.git
-cd testsherlock
+git clone https://github.com/chatapmayuri183-oss/testSherlock.git
+cd testSherlock
 npm install
 npx playwright install chromium
 ```

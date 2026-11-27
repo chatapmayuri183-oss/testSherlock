@@ -277,7 +277,9 @@ To add the key to GitHub Actions: repo → **Settings → Secrets and variables 
 
 ## 10. What's next
 
-1. **Push to GitHub** (create an empty repo named `testsherlock`, then `git remote add origin …` and `git push -u origin main`).
+1. ✅ **Pushed to GitHub:** https://github.com/chatapmayuri183-oss/testSherlock
+   (done with `git remote add origin https://github.com/chatapmayuri183-oss/testSherlock.git` and `git push -u origin main`).
+   From now on, after you change something: `git add .` → `git commit -m "what you changed"` → `git push`.
 2. **Add your API key** and record the real accuracy numbers (`npm run eval`).
 3. **Add the GitHub secret** so CI runs with AI.
 4. **Deploy DemoMart** (e.g. Vercel) so people can click through the demo app. `demo-app/server.ts` already exports the Express `app`, which makes that easier.
