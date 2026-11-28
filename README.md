@@ -210,6 +210,10 @@ TypeScript · Playwright Test (UI + APIRequestContext, custom fixtures, custom r
 * Package the reporter so any Playwright project can use it
 * Deploy DemoMart publicly (e.g. Vercel) for a live demo
 
+## License
+
+[MIT](LICENSE): free to use, copy and change, with the copyright notice kept.
+
 ---
 
 *TestSherlock and DemoMart are an independent portfolio project. All data is fake.*
